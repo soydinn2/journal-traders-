@@ -1,0 +1,53 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Verify the request comes from an authenticated user
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Verify the authenticated user matches the target user folder
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Validate uploaded chart screenshots (max 10 MB, image MIME types only)
+    function isValidChartImage() {
+      return request.resource != null
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/(png|jpeg|jpg|webp|gif)');
+    }
+
+    // Validate exported reports and vault backups (max 25 MB)
+    function isValidExportFile() {
+      return request.resource != null
+        && request.resource.size < 25 * 1024 * 1024
+        && (
+          request.resource.contentType.matches('application/json')
+          || request.resource.contentType.matches('text/csv')
+          || request.resource.contentType.matches('application/pdf')
+          || request.resource.contentType.matches('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        );
+    }
+
+    // User TradingView & execution chart screenshots
+    match /users/{userId}/charts/{tradeId}/{fileName} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidChartImage();
+      allow delete: if isOwner(userId);
+    }
+
+    // User portfolio exports and vault backups
+    match /users/{userId}/exports/{fileName} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidExportFile();
+      allow delete: if isOwner(userId);
+    }
+
+    // Explicitly deny read/write access to all other paths
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
