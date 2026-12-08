@@ -1,0 +1,51 @@
+{
+"$schema": "https://openapi.vercel.sh/vercel.json",
+"functions": {
+"main.py": {
+"maxDuration": 30,
+"includeFiles": "{.html,.py}"
+}
+},
+"rewrites": [
+{
+"source": "/api/(.)",
+"destination": "/main.py"
+},
+{
+"source": "/(.)",
+"destination": "/main.py"
+}
+],
+"headers": [
+{
+"source": "/(.)",
+"headers": [
+{
+"key": "Cross-Origin-Opener-Policy",
+"value": "same-origin-allow-popups"
+},
+{
+"key": "X-Content-Type-Options",
+"value": "nosniff"
+},
+{
+"key": "X-Frame-Options",
+"value": "SAMEORIGIN"
+},
+{
+"key": "Referrer-Policy",
+"value": "strict-origin-when-cross-origin"
+}
+]
+},
+{
+"source": "/api/tv-image/(.)",
+"headers": [
+{
+"key": "Cache-Control",
+"value": "public, max-age=86400, s-maxage=86400"
+}
+]
+}
+]
+}
