@@ -3,133 +3,46 @@
 ".read": false,
 ".write": false,
 "users": {
-".indexOn": ["updatedAt", "email"],
-"$userKey": {
-".read": "$userKey.length > 0 &&$userKey.length <= 128",
-".write": "$userKey.length > 0 &&$userKey.length <= 128",
-".validate": "newData.hasChildren(['accounts', 'updatedAt']) && newData.child('updatedAt').isNumber() && newData.child('updatedAt').val() > 0",
-"sub": {
-".validate": "newData.isString() && newData.val().length <= 128"
+".read": true,
+".indexOn": ["user/email"],
+"$uid": {
+".read": true,
+".write": "auth != null ? auth.uid === $uid : uid.matches(/^[a-zA-Z0-9_-]{4,128}/)",
+".validate": "newData.hasChildren(['user', 'accounts'])",
+"user": {
+".validate": "newData.hasChildren(['id', 'email']) && newData.child('email').isString()"
 },
-"email": {
-".validate": "newData.isString() && newData.val().length <= 256"
-},
-"emailKey": {
-".validate": "newData.isString() && newData.val().length <= 256"
-},
-"name": {
-".validate": "newData.isString() && newData.val().length <= 120"
-},
-"displayName": {
+"traderName": {
 ".validate": "newData.isString() && newData.val().length <= 80"
 },
-"picture": {
-".validate": "newData.isString() && newData.val().length <= 1024"
+"language": {
+".validate": "newData.isString() && (newData.val() === 'EN' || newData.val() === 'ID')"
+},
+"theme": {
+".validate": "newData.isString() && (newData.val() === 'light' || newData.val() === 'dark')"
 },
 "activeAccountId": {
-".validate": "newData.isString() && newData.val().length <= 128"
-},
-"updatedAt": {
-".validate": "newData.isNumber() && newData.val() > 0"
-},
-"customSymbols": {
-"$symIdx": {
-".validate": "newData.isString() && newData.val().length <= 32"
-}
+".validate": "newData.isString()"
 },
 "accounts": {
-"$accIdx": {
-".validate": "newData.hasChildren(['id', 'name'])",
-"id": {
-".validate": "newData.isString() && newData.val().length <= 128"
-},
-"name": {
-".validate": "newData.isString() && newData.val().length <= 120"
-},
-"tier": {
-".validate": "newData.isString() && (newData.val() === 'PERSONAL' || newData.val() === 'FUNDED')"
-},
-"currency": {
-".validate": "newData.isString() && newData.val().length <= 12"
-},
-"initialBalance": {
-".validate": "newData.isNumber()"
-},
-"riskPercent": {
-".validate": "newData.isNumber()"
-},
-"profitTargetPercent": {
-".validate": "newData.isNumber()"
-},
-"maxDrawdownPercent": {
-".validate": "newData.isNumber()"
-},
-"locked": {
-".validate": "newData.isBoolean()"
+"$accountIndex": {
+".validate": "newData.hasChildren(['id', 'name', 'startingCapital']) && newData.child('startingCapital').isNumber()"
+}
 },
 "trades": {
-"$tradeIdx": {
-".validate": "newData.hasChildren(['id', 'pair', 'netPnl'])",
-"id": {
-".validate": "newData.isString() && newData.val().length <= 128"
-},
-"date": {
-".validate": "newData.isString() && newData.val().length <= 40"
-},
-"assetClass": {
-".validate": "newData.isString() && (newData.val() === 'FOREX' || newData.val() === 'CRYPTO' || newData.val() === 'STOCK')"
-},
-"pair": {
-".validate": "newData.isString() && newData.val().length <= 32"
-},
-"direction": {
-".validate": "newData.isString() && (newData.val() === 'LONG' || newData.val() === 'SHORT')"
-},
-"result": {
-".validate": "newData.isString() && (newData.val() === 'WIN' || newData.val() === 'LOSS' || newData.val() === 'BE')"
-},
-"session": {
-".validate": "newData.isString() && newData.val().length <= 32"
-},
-"setup": {
-".validate": "newData.isString() && newData.val().length <= 300"
-},
-"bias": {
-".validate": "newData.isString() && newData.val().length <= 300"
-},
-"reasonEntry": {
-".validate": "newData.isString() && newData.val().length <= 500"
-},
-"rr": {
-".validate": "newData.isNumber()"
-},
-"fee": {
-".validate": "newData.isNumber()"
-},
-"netPnl": {
-".validate": "newData.isNumber()"
-},
-"notes": {
-".validate": "newData.isString() && newData.val().length <= 2000"
-},
-"chartBefore": {
-".validate": "newData.isString() && newData.val().length <= 1048576"
-},
-"chartAfter": {
-".validate": "newData.isString() && newData.val().length <= 1048576"
-}
-}
-}
-}
-}
+".indexOn": ["date", "pair", "session", "outcome", "accountId"],
+"$tradeIndex": {
+".validate": "newData.hasChildren(['id', 'pair', 'date', 'outcome']) && newData.child('pair').isString() && newData.child('date').isString()"
 }
 },
-"users_by_email": {
-".indexOn": ["updatedAt"],
-"$emailKey": {
-".read": "$emailKey.length > 0 &&$emailKey.length <= 256",
-".write": "$emailKey.length > 0 &&$emailKey.length <= 256",
-".validate": "newData.hasChildren(['accounts', 'updatedAt']) && newData.child('updatedAt').isNumber() && newData.child('updatedAt').val() > 0"
+"customTickers": {
+"$tickerIndex": {
+".validate": "newData.isString() && newData.val().length <= 30"
+}
+},
+"updatedAt": {
+".validate": "newData.isString()"
+}
 }
 }
 }
