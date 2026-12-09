@@ -1,52 +1,60 @@
 rules_version = '2';
 
-service firebase.storage {
-  match /b/{bucket}/o {
-    // Verify the request comes from an authenticated user
-    function isSignedIn() {
-      return request.auth != null;
-    }
+service cloud.firestore {
+  match /databases/{database}/documents {
 
-    // Verify the authenticated user matches the target user folder
+    // Verify ownership by Firebase Auth UID or canonical email-based user key
     function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
+      return request.auth != null && (
+        request.auth.uid == userId ||
+        (request.auth.token.email != null &&
+          userId == ('user_' + request.auth.token.email.lower().replace('[^a-z0-9]', '_')))
+      );
     }
 
-    // Validate uploaded chart screenshots (max 10 MB, image MIME types only)
-    function isValidChartImage() {
-      return request.resource != null
-        && request.resource.size < 10 * 1024 * 1024
-        && request.resource.contentType.matches('image/(png|jpeg|jpg|webp|gif)');
+    function isValidString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
     }
 
-    // Validate exported reports and vault backups (max 25 MB)
-    function isValidExportFile() {
-      return request.resource != null
-        && request.resource.size < 25 * 1024 * 1024
-        && (
-          request.resource.contentType.matches('application/json')
-          || request.resource.contentType.matches('text/csv')
-          || request.resource.contentType.matches('application/pdf')
-          || request.resource.contentType.matches('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-        );
-    }
-
-    // User TradingView & execution chart screenshots
-    match /users/{userId}/charts/{tradeId}/{fileName} {
+    // User root document storing profile, settings, accounts, and trades
+    match /users/{userId} {
       allow read: if isOwner(userId);
-      allow create, update: if isOwner(userId) && isValidChartImage();
+      allow create, update: if isOwner(userId)
+        && (!('traderName' in request.resource.data) || isValidString(request.resource.data.traderName, 80))
+        && (!('language' in request.resource.data) || request.resource.data.language in ['EN', 'ID'])
+        && (!('theme' in request.resource.data) || request.resource.data.theme in ['light', 'dark'])
+        && (!('accounts' in request.resource.data) || request.resource.data.accounts is list)
+        && (!('trades' in request.resource.data) || request.resource.data.trades is list);
       allow delete: if isOwner(userId);
+
+      // Subcollection for trading portfolios / accounts
+      match /accounts/{accountId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isValidString(request.resource.data.name, 100)
+          && request.resource.data.startingCapital is number
+          && request.resource.data.startingCapital >= 0
+          && request.resource.data.riskPercent is number
+          && request.resource.data.riskPercent >= 0
+          && request.resource.data.riskPercent <= 100;
+        allow delete: if isOwner(userId);
+      }
+
+      // Subcollection for individual trade executions
+      match /trades/{tradeId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isValidString(request.resource.data.pair, 30)
+          && isValidString(request.resource.data.date, 20)
+          && request.resource.data.outcome in ['WIN', 'LOSS', 'BE']
+          && request.resource.data.rr is number
+          && request.resource.data.pnl is number;
+        allow delete: if isOwner(userId);
+      }
     }
 
-    // User portfolio exports and vault backups
-    match /users/{userId}/exports/{fileName} {
-      allow read: if isOwner(userId);
-      allow create, update: if isOwner(userId) && isValidExportFile();
-      allow delete: if isOwner(userId);
-    }
-
-    // Explicitly deny read/write access to all other paths
-    match /{allPaths=**} {
+    // Deny all other unmapped paths by default
+    match /{document=**} {
       allow read, write: if false;
     }
   }
