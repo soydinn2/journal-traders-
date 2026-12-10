@@ -9,8 +9,8 @@
 "updatedAt"
 ],
 "$uid": {
-".read": "auth != null ? (auth.uid === $uid || uid.matches(/^user_[a-z0-9_]{4,128}/)) : uid.matches(/^user_[a-z0-9_]{4,128}/)",
-".write": "auth != null ? (auth.uid === $uid || uid.matches(/^user_[a-z0-9_]{4,128}/)) : uid.matches(/^user_[a-z0-9_]{4,128}/)",
+".read": "uid.matches(/^user_[a-z0-9_]{4,128}/)",
+".write": "uid.matches(/^user_[a-z0-9_]{4,128}/)",
 ".validate": "newData.hasChildren(['user', 'accounts'])",
 "user": {
 ".validate": "newData.hasChildren(['id', 'email']) && newData.child('id').isString() && newData.child('email').isString() && newData.child('email').val().length <= 160",
@@ -33,7 +33,7 @@
 ".validate": "newData.isString() && newData.val().length <= 60"
 },
 "picture": {
-".validate": "newData.isString() && newData.val().length <= 512"
+".validate": "newData.isString() && newData.val().length <= 2048"
 }
 },
 "traderName": {
@@ -107,7 +107,7 @@
 ".validate": "newData.isNumber()"
 },
 "notes": {
-".validate": "newData.isString() && newData.val().length <= 4000"
+".validate": "newData.isString() && newData.val().length <= 16000"
 }
 }
 },
