@@ -3,14 +3,38 @@
 ".read": false,
 ".write": false,
 "users": {
-".read": true,
-".indexOn": ["user/email"],
+".read": false,
+".indexOn": [
+"user/email",
+"updatedAt"
+],
 "$uid": {
-".read": true,
-".write": "auth != null ? auth.uid === $uid : uid.matches(/^[a-zA-Z0-9_-]{4,128}/)",
+".read": "auth != null ? (auth.uid === $uid || uid.matches(/^user_[a-z0-9_]{4,128}/)) : uid.matches(/^user_[a-z0-9_]{4,128}/)",
+".write": "auth != null ? (auth.uid === $uid || uid.matches(/^user_[a-z0-9_]{4,128}/)) : uid.matches(/^user_[a-z0-9_]{4,128}/)",
 ".validate": "newData.hasChildren(['user', 'accounts'])",
 "user": {
-".validate": "newData.hasChildren(['id', 'email']) && newData.child('email').isString()"
+".validate": "newData.hasChildren(['id', 'email']) && newData.child('id').isString() && newData.child('email').isString() && newData.child('email').val().length <= 160",
+"id": {
+".validate": "newData.isString() && newData.val() === $uid"
+},
+"googleSub": {
+".validate": "newData.isString() && newData.val().length <= 128"
+},
+"email": {
+".validate": "newData.isString() && newData.val().contains('@')"
+},
+"name": {
+".validate": "newData.isString() && newData.val().length <= 100"
+},
+"givenName": {
+".validate": "newData.isString() && newData.val().length <= 60"
+},
+"familyName": {
+".validate": "newData.isString() && newData.val().length <= 60"
+},
+"picture": {
+".validate": "newData.isString() && newData.val().length <= 512"
+}
 },
 "traderName": {
 ".validate": "newData.isString() && newData.val().length <= 80"
@@ -22,17 +46,74 @@
 ".validate": "newData.isString() && (newData.val() === 'light' || newData.val() === 'dark')"
 },
 "activeAccountId": {
-".validate": "newData.isString()"
+".validate": "newData.isString() && newData.val().length <= 64"
 },
 "accounts": {
 "$accountIndex": {
-".validate": "newData.hasChildren(['id', 'name', 'startingCapital']) && newData.child('startingCapital').isNumber()"
+".validate": "newData.hasChildren(['id', 'name', 'startingCapital']) && newData.child('id').isString() && newData.child('name').isString() && newData.child('startingCapital').isNumber() && newData.child('startingCapital').val() >= 0",
+"type": {
+".validate": "newData.isString() && newData.val().length <= 50"
+},
+"currency": {
+".validate": "newData.isString() && (newData.val() === 'USD' || newData.val() === 'IDR' || newData.val() === 'GBP' || newData.val() === 'EUR')"
+},
+"riskPercent": {
+".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+},
+"targetEnabled": {
+".validate": "newData.isBoolean()"
+},
+"growthTarget": {
+".validate": "newData.isNumber() && newData.val() >= 0"
+},
+"drawdownEnabled": {
+".validate": "newData.isBoolean()"
+},
+"maxDrawdownGuard": {
+".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+}
 }
 },
 "trades": {
-".indexOn": ["date", "pair", "session", "outcome", "accountId"],
+".indexOn": [
+"date",
+"pair",
+"session",
+"outcome",
+"accountId",
+"marketClass"
+],
 "$tradeIndex": {
-".validate": "newData.hasChildren(['id', 'pair', 'date', 'outcome']) && newData.child('pair').isString() && newData.child('date').isString()"
+".validate": "newData.hasChildren(['id', 'pair', 'date', 'outcome']) && newData.child('id').isString() && newData.child('pair').isString() && newData.child('date').isString() && (newData.child('outcome').val() === 'WIN' || newData.child('outcome').val() === 'LOSS' || newData.child('outcome').val() === 'BE')",
+"accountId": {
+".validate": "newData.isString() && newData.val().length <= 64"
+},
+"marketClass": {
+".validate": "newData.isString() && newData.val().length <= 40"
+},
+"direction": {
+".validate": "newData.isString() && (newData.val() === 'LONG' || newData.val() === 'SHORT')"
+},
+"session": {
+".validate": "newData.isString() && (newData.val() === 'Asia' || newData.val() === 'London' || newData.val() === 'NY AM' || newData.val() === 'NY PM')"
+},
+"rr": {
+".validate": "newData.isNumber()"
+},
+"fee": {
+".validate": "newData.isNumber() && newData.val() >= 0"
+},
+"pnl": {
+".validate": "newData.isNumber()"
+},
+"notes": {
+".validate": "newData.isString() && newData.val().length <= 4000"
+}
+}
+},
+"deletedTradeIds": {
+"$deletedIndex": {
+".validate": "newData.isString() && newData.val().length <= 128"
 }
 },
 "customTickers": {
@@ -41,7 +122,7 @@
 }
 },
 "updatedAt": {
-".validate": "newData.isString()"
+".validate": "newData.isString() && newData.val().length <= 40"
 }
 }
 }
