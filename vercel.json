@@ -1,56 +1,60 @@
 {
-"version": 2,
-"builds": [
-{
-"src": "main.py",
-"use": "@vercel/python",
-"config": {
-"maxLambdaSize": "15mb",
-"includeFiles": [
-"quant.py"
-]
+"$schema": "https://openapi.vercel.sh/vercel.json",
+"functions": {
+"main.py": {
+"maxDuration": 30,
+"includeFiles": "quant.py"
 }
 },
+"rewrites": [
 {
-"src": "index.html",
-"use": "@vercel/static"
+"source": "/api/(.)",
+"destination": "/main.py"
+},
+{
+"source": "/(.)",
+"destination": "/index.html"
 }
 ],
-"routes": [
+"headers": [
 {
-"src": "/(.)",
-"headers": {
-"Cross-Origin-Opener-Policy": "same-origin-allow-popups",
-"Permissions-Policy": "identity-credentials-get=(self "https://accounts.google.com")",
-"Referrer-Policy": "no-referrer-when-downgrade",
-"X-Content-Type-Options": "nosniff"
-},
-"continue": true
+"source": "/(.)",
+"headers": [
+{
+"key": "Cross-Origin-Opener-Policy",
+"value": "same-origin-allow-popups"
 },
 {
-"src": "/api/tradingview/image/(.)",
-"headers": {
-"Cache-Control": "public, s-maxage=86400, max-age=86400"
-},
-"dest": "/main.py"
+"key": "Permissions-Policy",
+"value": "identity-credentials-get=(self "https://accounts.google.com")"
 },
 {
-"src": "/api/db/(.)",
-"headers": {
-"Cache-Control": "no-store, no-cache, must-revalidate"
-},
-"dest": "/main.py"
+"key": "Referrer-Policy",
+"value": "no-referrer-when-downgrade"
 },
 {
-"src": "/api/(.)",
-"dest": "/main.py"
+"key": "X-Content-Type-Options",
+"value": "nosniff"
+}
+]
 },
 {
-"src": "/(.*)",
-"headers": {
-"Cache-Control": "public, max-age=0, must-revalidate"
+"source": "/api/tradingview/image/(.)",
+"headers": [
+{
+"key": "Cache-Control",
+"value": "public, s-maxage=86400, max-age=86400"
+}
+]
 },
-"dest": "/index.html"
+{
+"source": "/api/db/(.*)",
+"headers": [
+{
+"key": "Cache-Control",
+"value": "no-store, no-cache, must-revalidate"
+}
+]
 }
 ]
 }
