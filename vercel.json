@@ -6,7 +6,9 @@
 "use": "@vercel/python",
 "config": {
 "maxLambdaSize": "15mb",
-"runtime": "python3.11"
+"includeFiles": [
+"quant.py"
+]
 }
 },
 {
@@ -19,16 +21,35 @@
 "src": "/(.)",
 "headers": {
 "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
-"Referrer-Policy": "no-referrer-when-downgrade"
+"Permissions-Policy": "identity-credentials-get=(self "https://accounts.google.com")",
+"Referrer-Policy": "no-referrer-when-downgrade",
+"X-Content-Type-Options": "nosniff"
 },
 "continue": true
 },
 {
+"src": "/api/tradingview/image/(.)",
+"headers": {
+"Cache-Control": "public, s-maxage=86400, max-age=86400"
+},
+"dest": "/main.py"
+},
+{
+"src": "/api/db/(.)",
+"headers": {
+"Cache-Control": "no-store, no-cache, must-revalidate"
+},
+"dest": "/main.py"
+},
+{
 "src": "/api/(.)",
-"dest": "main.py"
+"dest": "/main.py"
 },
 {
 "src": "/(.*)",
+"headers": {
+"Cache-Control": "public, max-age=0, must-revalidate"
+},
 "dest": "/index.html"
 }
 ]
