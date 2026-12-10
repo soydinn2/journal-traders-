@@ -26,7 +26,7 @@
 },
 {
 "key": "Permissions-Policy",
-"value": "identity-credentials-get=(self "https://accounts.google.com")"
+"value": "identity-credentials-get="
 },
 {
 "key": "Referrer-Policy",
@@ -48,7 +48,7 @@
 ]
 },
 {
-"source": "/api/db/(.*)",
+"source": "/api/db/(.)",
 "headers": [
 {
 "key": "Cache-Control",
