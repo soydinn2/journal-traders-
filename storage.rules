@@ -3,12 +3,14 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Verify ownership by Firebase Auth UID or canonical email-based user key
+    // Verify authenticated user matches either Firebase Auth UID or sanitized Google email key
     function isOwner(userId) {
       return request.auth != null && (
         request.auth.uid == userId ||
-        (request.auth.token.email != null &&
-          userId == ('user_' + request.auth.token.email.lower().replace('[^a-z0-9]', '_')))
+        (
+          request.auth.token.email != null &&
+          userId == ('user_' + request.auth.token.email.lower().replace('[^a-z0-9]', '_'))
+        )
       );
     }
 
@@ -16,44 +18,87 @@ service cloud.firestore {
       return val is string && val.size() <= maxLen;
     }
 
-    // User root document storing profile, settings, accounts, and trades
+    function isValidCurrency(curr) {
+      return curr in ['USD', 'IDR', 'GBP', 'EUR'];
+    }
+
+    function isValidMarketClass(mkt) {
+      return mkt in [
+        'Forex / CFD / Futures',
+        'Crypto',
+        'Stock Market',
+        'Exchange Market',
+        'Global Stocks'
+      ];
+    }
+
+    // User Workspace Root Document
     match /users/{userId} {
       allow read: if isOwner(userId);
+
       allow create, update: if isOwner(userId)
+        && (!('user' in request.resource.data) || request.resource.data.user is map)
         && (!('traderName' in request.resource.data) || isValidString(request.resource.data.traderName, 80))
         && (!('language' in request.resource.data) || request.resource.data.language in ['EN', 'ID'])
         && (!('theme' in request.resource.data) || request.resource.data.theme in ['light', 'dark'])
+        && (!('activeAccountId' in request.resource.data) || isValidString(request.resource.data.activeAccountId, 64))
         && (!('accounts' in request.resource.data) || request.resource.data.accounts is list)
-        && (!('trades' in request.resource.data) || request.resource.data.trades is list);
+        && (!('trades' in request.resource.data) || request.resource.data.trades is list)
+        && (!('deletedTradeIds' in request.resource.data) || request.resource.data.deletedTradeIds is list)
+        && (!('customTickers' in request.resource.data) || request.resource.data.customTickers is list)
+        && (!('updatedAt' in request.resource.data) || isValidString(request.resource.data.updatedAt, 40));
+
       allow delete: if isOwner(userId);
 
-      // Subcollection for trading portfolios / accounts
+      // Capital Accounts Subcollection
       match /accounts/{accountId} {
         allow read: if isOwner(userId);
+
         allow create, update: if isOwner(userId)
           && isValidString(request.resource.data.name, 100)
+          && (!('type' in request.resource.data) || isValidString(request.resource.data.type, 50))
+          && (!('currency' in request.resource.data) || isValidCurrency(request.resource.data.currency))
           && request.resource.data.startingCapital is number
           && request.resource.data.startingCapital >= 0
           && request.resource.data.riskPercent is number
           && request.resource.data.riskPercent >= 0
-          && request.resource.data.riskPercent <= 100;
+          && request.resource.data.riskPercent <= 100
+          && (!('targetEnabled' in request.resource.data) || request.resource.data.targetEnabled is bool)
+          && (!('growthTarget' in request.resource.data) || request.resource.data.growthTarget is number)
+          && (!('drawdownEnabled' in request.resource.data) || request.resource.data.drawdownEnabled is bool)
+          && (!('maxDrawdownGuard' in request.resource.data) || request.resource.data.maxDrawdownGuard is number);
+
         allow delete: if isOwner(userId);
       }
 
-      // Subcollection for individual trade executions
+      // Trade Executions & Snapshots Subcollection
       match /trades/{tradeId} {
         allow read: if isOwner(userId);
+
         allow create, update: if isOwner(userId)
           && isValidString(request.resource.data.pair, 30)
           && isValidString(request.resource.data.date, 20)
+          && (!('accountId' in request.resource.data) || isValidString(request.resource.data.accountId, 64))
+          && (!('marketClass' in request.resource.data) || isValidMarketClass(request.resource.data.marketClass))
+          && (!('region' in request.resource.data) || isValidString(request.resource.data.region, 80))
+          && (!('direction' in request.resource.data) || request.resource.data.direction in ['LONG', 'SHORT'])
+          && (!('session' in request.resource.data) || request.resource.data.session in ['Asia', 'London', 'NY AM', 'NY PM'])
           && request.resource.data.outcome in ['WIN', 'LOSS', 'BE']
           && request.resource.data.rr is number
-          && request.resource.data.pnl is number;
+          && (!('fee' in request.resource.data) || (request.resource.data.fee is number && request.resource.data.fee >= 0))
+          && request.resource.data.pnl is number
+          && (!('setupTags' in request.resource.data) || request.resource.data.setupTags is list)
+          && (!('beforeUrl' in request.resource.data) || isValidString(request.resource.data.beforeUrl, 1024))
+          && (!('beforeImage' in request.resource.data) || isValidString(request.resource.data.beforeImage, 1024))
+          && (!('afterUrl' in request.resource.data) || isValidString(request.resource.data.afterUrl, 1024))
+          && (!('afterImage' in request.resource.data) || isValidString(request.resource.data.afterImage, 1024))
+          && (!('notes' in request.resource.data) || isValidString(request.resource.data.notes, 4000));
+
         allow delete: if isOwner(userId);
       }
     }
 
-    // Deny all other unmapped paths by default
+    // Deny all other collections by default
     match /{document=**} {
       allow read, write: if false;
     }
